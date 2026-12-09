@@ -28,10 +28,9 @@ import net.valhelsia.valhelsia_furniture.common.block.properties.ModBlockStatePr
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
@@ -56,27 +55,53 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
     });
 
     private static final VoxelShape TOP_SHAPE = Block.box(0.0D, 12.0D, 0.0D, 16.0D, 16.0D, 16.0D);
+    private static final VoxelShape LEG_NW = Block.box(1.0D, 0.0D, 1.0D, 4.0D, 12.0D, 4.0D);
+    private static final VoxelShape LEG_NE = Block.box(12.0D, 0.0D, 1.0D, 15.0D, 12.0D, 4.0D);
+    private static final VoxelShape LEG_SW = Block.box(1.0D, 0.0D, 12.0D, 4.0D, 12.0D, 15.0D);
+    private static final VoxelShape LEG_SE = Block.box(12.0D, 0.0D, 12.0D, 15.0D, 12.0D, 15.0D);
 
-    private static final Map<Direction, VoxelShape> TWO_LEGS_SHAPES = Shapes.rotateHorizontal(Shapes.or(
-            TOP_SHAPE,
-            Block.box(12.0D, 0.0D, 12.0D, 15.0D, 12.0D, 15.0D),
-            Block.box(1.0D, 0.0D, 12.0D, 4.0D, 12.0D, 15.0D)
-    ));
+    private static final VoxelShape[] SHAPES = Util.make(new VoxelShape[16], shapes -> {
+        for (int mask = 0; mask < 16; mask++) {
+            boolean north = (mask & 1) != 0;
+            boolean east = (mask & 2) != 0;
+            boolean south = (mask & 4) != 0;
+            boolean west = (mask & 8) != 0;
 
-    private static final Map<Direction, VoxelShape> ONE_LEG_SHAPES = Shapes.rotateHorizontal(Shapes.or(
-            TOP_SHAPE,
-            Block.box(1.0D, 0.0D, 12.0D, 4.0D, 12.0D, 15.0D)
-    ));
+            VoxelShape shape = TOP_SHAPE;
 
-    private static final VoxelShape SHAPE = Shapes.or(TOP_SHAPE,
-            Block.box(1.0D, 0.0D, 1.0D, 4.0D, 12.0D, 4.0D),
-            Block.box(12.0D, 0.0D, 12.0D, 15.0D, 12.0D, 15.0D),
-            Block.box(1.0D, 0.0D, 12.0D, 4.0D, 12.0D, 15.0D),
-            Block.box(12.0D, 0.0D, 1.0D, 15.0D, 12.0D, 4.0D)
-    );
+            if (!north && !west) {
+                shape = Shapes.or(shape, LEG_NW);
+            }
+            if (!north && !east) {
+                shape = Shapes.or(shape, LEG_NE);
+            }
+            if (!south && !west) {
+                shape = Shapes.or(shape, LEG_SW);
+            }
+            if (!south && !east) {
+                shape = Shapes.or(shape, LEG_SE);
+            }
+
+            if (!north) {
+                shape = Shapes.or(shape, Block.box(west ? 0.0D : 4.0D, 9.0D, 2.0D, east ? 16.0D : 12.0D, 12.0D, 3.0D));
+            }
+            if (!south) {
+                shape = Shapes.or(shape, Block.box(west ? 0.0D : 4.0D, 9.0D, 13.0D, east ? 16.0D : 12.0D, 12.0D, 14.0D));
+            }
+            if (!west) {
+                shape = Shapes.or(shape, Block.box(2.0D, 9.0D, north ? 0.0D : 4.0D, 3.0D, 12.0D, south ? 16.0D : 12.0D));
+            }
+            if (!east) {
+                shape = Shapes.or(shape, Block.box(13.0D, 9.0D, north ? 0.0D : 4.0D, 14.0D, 12.0D, south ? 16.0D : 12.0D));
+            }
+
+            shapes[mask] = shape.optimize();
+        }
+    });
 
     private static final int MERGE_UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE;
 
+    private final Function<BlockState, VoxelShape> shapesCache;
     private final WoodType woodType;
 
     public TableBlock(WoodType woodType, Properties properties) {
@@ -89,35 +114,22 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
                 .setValue(ROTATED, false)
                 .setValue(WATERLOGGED, false)
         );
+        this.shapesCache = this.getShapeForEachState(TableBlock::getShapeForState);
         this.woodType = woodType;
+    }
+
+    private static VoxelShape getShapeForState(BlockState state) {
+        int mask = (state.getValue(NORTH) ? 1 : 0)
+                | (state.getValue(EAST) ? 2 : 0)
+                | (state.getValue(SOUTH) ? 4 : 0)
+                | (state.getValue(WEST) ? 8 : 0);
+        return SHAPES[mask];
     }
 
     @NotNull
     @Override
     public VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
-        List<Direction> connectedDirections = new ArrayList<>();
-
-        for (Direction direction : Direction.values()) {
-            if (direction.getAxis() == Direction.Axis.Y) {
-                continue;
-            }
-
-            if (state.getValue(PROPERTY_BY_DIRECTION.get(direction))) {
-                connectedDirections.add(direction);
-            }
-        }
-
-        if (connectedDirections.size() >= 3 || (connectedDirections.size() == 2 && connectedDirections.getFirst() == connectedDirections.get(1).getOpposite())) {
-            return TOP_SHAPE;
-        } else if (connectedDirections.size() == 1) {
-            return TWO_LEGS_SHAPES.get(connectedDirections.getFirst());
-        } else if (connectedDirections.size() == 2) {
-            boolean flag = connectedDirections.getFirst().getClockWise() == connectedDirections.get(1);
-
-            return flag ? ONE_LEG_SHAPES.get(connectedDirections.getFirst()) : ONE_LEG_SHAPES.get(connectedDirections.get(1));
-        }
-
-        return SHAPE;
+        return this.shapesCache.apply(state);
     }
 
     @Nullable
