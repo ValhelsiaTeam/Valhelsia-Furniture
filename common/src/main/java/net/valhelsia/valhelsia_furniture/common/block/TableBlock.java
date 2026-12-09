@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * @author Valhelsia Team
@@ -73,6 +74,8 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
             Block.box(1.0D, 0.0D, 12.0D, 4.0D, 12.0D, 15.0D),
             Block.box(12.0D, 0.0D, 1.0D, 15.0D, 12.0D, 4.0D)
     );
+
+    private static final int MERGE_UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE;
 
     private final WoodType woodType;
 
@@ -125,41 +128,69 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
         boolean waterlogged = level.getFluidState(pos).getType() == Fluids.WATER;
         boolean rotated = context.getHorizontalDirection().getAxis() == Direction.Axis.X;
 
-        BlockState state = this.defaultBlockState()
+        return this.defaultBlockState()
                 .setValue(ROTATED, rotated)
                 .setValue(WATERLOGGED, waterlogged);
+    }
 
-        level.scheduleTick(pos, this, 1);
+    @Override
+    protected void onPlace(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
 
-        return state;
+        if (!level.isClientSide() && !oldState.is(state.getBlock())) {
+            this.tryMerge(level, pos);
+        }
     }
 
     private static boolean isConnectedInDirection(BlockState state, Direction direction) {
         return state.getBlock() instanceof TableBlock && state.getValue(PROPERTY_BY_DIRECTION.get(direction));
     }
 
-    @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        List<Direction> directions = Direction.Plane.HORIZONTAL.stream()
-                .filter(direction -> !state.getValue(PROPERTY_BY_DIRECTION.get(direction)))
-                .toList();
+    private void tryMerge(Level level, BlockPos pos) {
+        TableBounds currentBounds = TableBounds.of(level, pos);
 
-        for (Direction direction : directions) {
-            BlockPos offsetPos = pos.relative(direction);
-            BlockState offsetState = level.getBlockState(offsetPos);
+        boolean merged;
+        do {
+            merged = false;
 
-            if (offsetState.getBlock() instanceof TableBlock) {
-                TableBounds currentBounds = TableBounds.of(level, pos);
-                TableBounds neighborBounds = TableBounds.of(level, offsetPos);
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos adjacentPos = currentBounds.adjacentOrigin(direction);
 
-                if (currentBounds.isAlignedWith(neighborBounds, direction)) {
-                    level.setBlockAndUpdate(pos, state.setValue(PROPERTY_BY_DIRECTION.get(direction), true));
+                if (!(level.getBlockState(adjacentPos).getBlock() instanceof TableBlock)) {
+                    continue;
+                }
 
-                    level.scheduleTick(pos, this, 1);
+                TableBounds neighborBounds = TableBounds.of(level, adjacentPos);
+
+                if (currentBounds.canMergeWith(neighborBounds, direction)) {
+                    this.connectSeam(level, currentBounds, direction);
+                    currentBounds = currentBounds.mergeWith(neighborBounds);
+                    merged = true;
                     break;
                 }
             }
+        } while (merged);
+    }
+
+    private void connectSeam(Level level, TableBounds bounds, Direction direction) {
+        BooleanProperty property = PROPERTY_BY_DIRECTION.get(direction);
+        BooleanProperty oppositeProperty = PROPERTY_BY_DIRECTION.get(direction.getOpposite());
+
+        for (BlockPos edgePos : bounds.edgePositions(direction)) {
+            BlockPos neighborPos = edgePos.relative(direction);
+            BlockState edgeState = level.getBlockState(edgePos);
+            BlockState neighborState = level.getBlockState(neighborPos);
+
+            if (edgeState.getBlock() instanceof TableBlock && neighborState.getBlock() instanceof TableBlock) {
+                level.setBlock(edgePos, edgeState.setValue(property, true), MERGE_UPDATE_FLAGS);
+                level.setBlock(neighborPos, neighborState.setValue(oppositeProperty, true), MERGE_UPDATE_FLAGS);
+            }
         }
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        this.tryMerge(level, pos);
     }
 
     @Override
@@ -178,19 +209,34 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
         }
 
         BooleanProperty property = PROPERTY_BY_DIRECTION.get(direction);
-        BooleanProperty oppositeProperty = PROPERTY_BY_DIRECTION.get(direction.getOpposite());
 
-        boolean isAlreadyConnected = state.getValue(property);
-        boolean isNeighborTable = neighborState.getBlock() instanceof TableBlock;
-        boolean isNeighborConnected = isNeighborTable && neighborState.getValue(oppositeProperty);
-
-        state = state.setValue(property, isNeighborConnected);
-
-        if (isAlreadyConnected && isNeighborConnected) {
-            state = state
-                    .setValue(PROPERTY_BY_DIRECTION.get(direction.getClockWise()), neighborState.getValue(PROPERTY_BY_DIRECTION.get(direction.getClockWise())))
-                    .setValue(PROPERTY_BY_DIRECTION.get(direction.getCounterClockWise()), neighborState.getValue(PROPERTY_BY_DIRECTION.get(direction.getCounterClockWise())));
+        if (!state.getValue(property)) {
+            return state;
         }
+
+        BlockState updatedState = state;
+
+        if (!isConnectedInDirection(neighborState, direction.getOpposite())) {
+            updatedState = updatedState.setValue(property, false);
+        } else {
+            updatedState = propagateDisconnection(updatedState, neighborState, direction.getClockWise());
+            updatedState = propagateDisconnection(updatedState, neighborState, direction.getCounterClockWise());
+        }
+
+        if (updatedState != state) {
+            tickAccess.scheduleTick(pos, this, 1);
+        }
+
+        return updatedState;
+    }
+
+    private static BlockState propagateDisconnection(BlockState state, BlockState neighborState, Direction direction) {
+        BooleanProperty property = PROPERTY_BY_DIRECTION.get(direction);
+
+        if (state.getValue(property) && !neighborState.getValue(property)) {
+            return state.setValue(property, false);
+        }
+
         return state;
     }
 
@@ -201,39 +247,30 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
     @NotNull
     @Override
     public BlockState rotate(@NotNull BlockState state, @NotNull Rotation rotation) {
-        List<Direction> directions = new ArrayList<>();
+        BlockState rotatedState = remapConnections(state, rotation::rotate);
 
-        for (Map.Entry<Direction, BooleanProperty> entry : PROPERTY_BY_DIRECTION.entrySet()) {
-            if (state.getValue(entry.getValue())) {
-                directions.add(rotation.rotate(entry.getKey()));
-            }
-
-            state = state.setValue(entry.getValue(), false);
+        if (rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90) {
+            rotatedState = rotatedState.cycle(ROTATED);
         }
 
-        for (Direction direction : directions) {
-            state = state.setValue(PROPERTY_BY_DIRECTION.get(direction), true);
-        }
-        return state;
+        return rotatedState;
     }
 
     @NotNull
     @Override
     public BlockState mirror(@NotNull BlockState state, @NotNull Mirror mirror) {
-        List<Direction> directions = new ArrayList<>();
+        return remapConnections(state, mirror::mirror);
+    }
+
+    private static BlockState remapConnections(BlockState state, UnaryOperator<Direction> directionMapper) {
+        BlockState remapped = state;
 
         for (Map.Entry<Direction, BooleanProperty> entry : PROPERTY_BY_DIRECTION.entrySet()) {
-            if (state.getValue(entry.getValue())) {
-                directions.add(mirror.mirror(entry.getKey()));
-            }
-
-            state = state.setValue(entry.getValue(), false);
+            BooleanProperty targetProperty = PROPERTY_BY_DIRECTION.get(directionMapper.apply(entry.getKey()));
+            remapped = remapped.setValue(targetProperty, state.getValue(entry.getValue()));
         }
 
-        for (Direction direction : directions) {
-            state = state.setValue(PROPERTY_BY_DIRECTION.get(direction), true);
-        }
-        return state;
+        return remapped;
     }
 
     @Override
@@ -290,12 +327,44 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
             return steps;
         }
 
-        boolean isAlignedWith(TableBounds other, Direction direction) {
-            return switch (direction.getAxis()) {
-                case X -> this.minZ == other.minZ && this.maxZ == other.maxZ;
-                case Z -> this.minX == other.minX && this.maxX == other.maxX;
+        BlockPos adjacentOrigin(Direction direction) {
+            return switch (direction) {
+                case NORTH -> new BlockPos(this.minX, this.y, this.minZ - 1);
+                case SOUTH -> new BlockPos(this.minX, this.y, this.maxZ + 1);
+                case WEST -> new BlockPos(this.minX - 1, this.y, this.minZ);
+                case EAST -> new BlockPos(this.maxX + 1, this.y, this.minZ);
+                default -> throw new IllegalArgumentException("Expected horizontal direction: " + direction);
+            };
+        }
+
+        Iterable<BlockPos> edgePositions(Direction direction) {
+            return switch (direction) {
+                case NORTH -> BlockPos.betweenClosed(this.minX, this.y, this.minZ, this.maxX, this.y, this.minZ);
+                case SOUTH -> BlockPos.betweenClosed(this.minX, this.y, this.maxZ, this.maxX, this.y, this.maxZ);
+                case WEST -> BlockPos.betweenClosed(this.minX, this.y, this.minZ, this.minX, this.y, this.maxZ);
+                case EAST -> BlockPos.betweenClosed(this.maxX, this.y, this.minZ, this.maxX, this.y, this.maxZ);
+                default -> throw new IllegalArgumentException("Expected horizontal direction: " + direction);
+            };
+        }
+
+        boolean canMergeWith(TableBounds other, Direction direction) {
+            return switch (direction) {
+                case NORTH -> this.minX == other.minX && this.maxX == other.maxX && other.maxZ == this.minZ - 1;
+                case SOUTH -> this.minX == other.minX && this.maxX == other.maxX && other.minZ == this.maxZ + 1;
+                case WEST -> this.minZ == other.minZ && this.maxZ == other.maxZ && other.maxX == this.minX - 1;
+                case EAST -> this.minZ == other.minZ && this.maxZ == other.maxZ && other.minX == this.maxX + 1;
                 default -> false;
             };
+        }
+
+        TableBounds mergeWith(TableBounds other) {
+            return new TableBounds(
+                    this.y,
+                    Math.min(this.minX, other.minX),
+                    Math.max(this.maxX, other.maxX),
+                    Math.min(this.minZ, other.minZ),
+                    Math.max(this.maxZ, other.maxZ)
+            );
         }
     }
 }
