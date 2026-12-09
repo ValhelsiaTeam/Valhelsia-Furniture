@@ -292,45 +292,21 @@ class ModBlockModels(val defaultGenerators: BlockModelGenerators) : BlockModelGe
     }
 
     private fun createDesk(block: DeskBlock) {
+        val folder = "desk/" + block.woodType.name()
+        val isDrawer = block is DeskDrawerBlock
+
         val dispatch: PropertyDispatch<MultiVariant> =
             PropertyDispatch.initial(ModBlockStateProperties.LEFT, ModBlockStateProperties.RIGHT)
                 .generate { left, right ->
-                    var variant = ""
-                    if (left && right) {
-                        variant = "_center"
-                    } else if (left) {
-                        variant = "_right"
-                    } else if (right) {
-                        variant = "_left"
-                    }
-
-                    val textureSlots: List<TextureSlot> = when (variant) {
-                        "_left", "_right" -> deskVariantTextures["left_or_right"]
-                        "_center" -> deskVariantTextures["center"]
-                        else -> deskVariantTextures["single"]
-                    } ?: listOf()
-
+                    val variant = DeskVariant.of(left, right)
                     val textureMapping = TextureMapping()
 
-                    for (slot in textureSlots) {
-                        textureMapping.put(
-                            slot,
-                            Material(
-                                Identifier.fromNamespaceAndPath(
-                                    ValhelsiaFurniture.MOD_ID,
-                                    "block/desk/" + block.woodType.name() + "/" + slot.id
-                                )
-                            )
-                        )
+                    for (slot in variant.slots) {
+                        textureMapping.put(slot, Material(ModTextureMapping.getBlockTexture(folder, slot.id)))
                     }
 
                     BlockModelGenerators.plainVariant(
-                        getDeskModel(left, right, block is DeskDrawerBlock).createWithSuffix(
-                            block,
-                            variant,
-                            textureMapping,
-                            modelOutput
-                        )
+                        variant.template(isDrawer).createWithSuffix(block, variant.suffix, textureMapping, modelOutput)
                     )
                 }
 
@@ -339,18 +315,6 @@ class ModBlockModels(val defaultGenerators: BlockModelGenerators) : BlockModelGe
                 .with(dispatch)
                 .with(ROTATION_HORIZONTAL_FACING)
         )
-    }
-
-    private fun getDeskModel(left: Boolean, right: Boolean, drawer: Boolean): ModelTemplate {
-        return if (left && right) {
-            if (drawer) ModModelTemplates.DESK_DRAWER_CENTER else ModModelTemplates.DESK_CENTER
-        } else if (left) {
-            if (drawer) ModModelTemplates.DESK_DRAWER_RIGHT else ModModelTemplates.DESK_RIGHT
-        } else if (right) {
-            if (drawer) ModModelTemplates.DESK_DRAWER_LEFT else ModModelTemplates.DESK_LEFT
-        } else {
-            if (drawer) ModModelTemplates.DESK_DRAWER else ModModelTemplates.DESK
-        }
     }
 
     private fun createDeskLamp(block: FabricDeskLampBlock, color: DyeColor) {
@@ -458,28 +422,67 @@ class ModBlockModels(val defaultGenerators: BlockModelGenerators) : BlockModelGe
             ClosedCurtainPart.BOTTOM to ModModelTemplates.CURTAIN_FULL_BOTTOM
         )
 
-        val deskVariantTextures = mapOf(
-            "single" to listOf(
-                ModTextureSlots.TOP,
-                ModTextureSlots.TOP_MIDDLE,
-                ModTextureSlots.FRONT,
-                ModTextureSlots.SIDE
+        private enum class DeskVariant(
+            val suffix: String,
+            val slots: List<TextureSlot>,
+            private val deskTemplate: ModelTemplate,
+            private val drawerTemplate: ModelTemplate
+        ) {
+            SINGLE(
+                "",
+                listOf(ModTextureSlots.TOP, ModTextureSlots.TOP_MIDDLE, ModTextureSlots.FRONT, ModTextureSlots.SIDE),
+                ModModelTemplates.DESK,
+                ModModelTemplates.DESK_DRAWER
             ),
-            "center" to listOf(
-                ModTextureSlots.TOP_SIDE,
-                ModTextureSlots.TOP_MIDDLE,
-                ModTextureSlots.FRONT,
-                ModTextureSlots.SIDE,
-                ModTextureSlots.MIDDLE
+            CENTER(
+                "_center",
+                listOf(
+                    ModTextureSlots.TOP_SIDE,
+                    ModTextureSlots.TOP_MIDDLE,
+                    ModTextureSlots.FRONT,
+                    ModTextureSlots.SIDE,
+                    ModTextureSlots.MIDDLE
+                ),
+                ModModelTemplates.DESK_CENTER,
+                ModModelTemplates.DESK_DRAWER_CENTER
             ),
-            "left_or_right" to listOf(
-                ModTextureSlots.TOP,
-                ModTextureSlots.TOP_SIDE,
-                ModTextureSlots.TOP_MIDDLE,
-                ModTextureSlots.FRONT,
-                ModTextureSlots.SIDE,
-                ModTextureSlots.MIDDLE
-            )
-        )
+            LEFT(
+                "_left",
+                listOf(
+                    ModTextureSlots.TOP,
+                    ModTextureSlots.TOP_SIDE,
+                    ModTextureSlots.TOP_MIDDLE,
+                    ModTextureSlots.FRONT,
+                    ModTextureSlots.SIDE,
+                    ModTextureSlots.MIDDLE
+                ),
+                ModModelTemplates.DESK_LEFT,
+                ModModelTemplates.DESK_DRAWER_LEFT
+            ),
+            RIGHT(
+                "_right",
+                listOf(
+                    ModTextureSlots.TOP,
+                    ModTextureSlots.TOP_SIDE,
+                    ModTextureSlots.TOP_MIDDLE,
+                    ModTextureSlots.FRONT,
+                    ModTextureSlots.SIDE,
+                    ModTextureSlots.MIDDLE
+                ),
+                ModModelTemplates.DESK_RIGHT,
+                ModModelTemplates.DESK_DRAWER_RIGHT
+            );
+
+            fun template(drawer: Boolean): ModelTemplate = if (drawer) drawerTemplate else deskTemplate
+
+            companion object {
+                fun of(left: Boolean, right: Boolean): DeskVariant = when {
+                    left && right -> CENTER
+                    left -> RIGHT
+                    right -> LEFT
+                    else -> SINGLE
+                }
+            }
+        }
     }
 }
