@@ -11,7 +11,6 @@ import net.minecraft.client.data.models.model.TextureSlot
 import net.minecraft.client.renderer.block.dispatch.VariantMutator
 import net.minecraft.client.resources.model.sprite.Material
 import net.minecraft.core.Direction
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.util.StringRepresentable
 import net.minecraft.world.item.DyeColor
@@ -346,30 +345,22 @@ class ModBlockModels(val defaultGenerators: BlockModelGenerators) : BlockModelGe
         block: AbstractCurtainBlock<*>,
         property: EnumProperty<E>
     ) where E : Enum<E>, E : CurtainPart {
-        val properties = if (property == ModBlockStateProperties.OPEN_CURTAIN_PART)
-            modelTemplateForOpenCurtainPart else modelTemplateForClosedCurtainPart
-
-        for (part in property.getPossibleValues()) {
-            if (properties[part] == null) {
-                continue
-            }
-
-            val folder = "curtain/" + block.color.serializedName
-            val textureMapping: TextureMapping = TextureMapping().put(
-                TextureSlot.TOP,
-                Material(ModTextureMapping.getBlockTexture(folder, part.topTexture))
-            ).put(TextureSlot.DOWN, Material(ModTextureMapping.getBlockTexture(folder, part.bottomTexture)))
-            properties[part]?.createWithSuffix(block, part.modelName, textureMapping, modelOutput)
+        val templates = if (property == ModBlockStateProperties.OPEN_CURTAIN_PART) {
+            modelTemplateForOpenCurtainPart
+        } else {
+            modelTemplateForClosedCurtainPart
         }
+        val folder = "curtain/" + block.color.serializedName
 
         val dispatch: PropertyDispatch<MultiVariant> = PropertyDispatch.initial(property).generate { part ->
-            var model: Identifier =
-                BuiltInRegistries.BLOCK.getKey(block).withPath { s -> "block/" + s + part.modelName }
-            if (properties[part] == null) {
-                model = Identifier.fromNamespaceAndPath(
-                    ValhelsiaFurniture.MOD_ID,
-                    "block/curtain/curtain_bracket"
-                )
+            val template = templates[part]
+            val model = if (template != null) {
+                val textureMapping = TextureMapping()
+                    .put(TextureSlot.TOP, Material(ModTextureMapping.getBlockTexture(folder, part.topTexture)))
+                    .put(TextureSlot.DOWN, Material(ModTextureMapping.getBlockTexture(folder, part.bottomTexture)))
+                template.createWithSuffix(block, part.modelName, textureMapping, modelOutput)
+            } else {
+                CURTAIN_BRACKET_MODEL
             }
 
             BlockModelGenerators.plainVariant(model)
@@ -382,6 +373,9 @@ class ModBlockModels(val defaultGenerators: BlockModelGenerators) : BlockModelGe
     }
 
     companion object {
+
+        private val CURTAIN_BRACKET_MODEL: Identifier =
+            ModTextureMapping.getBlockTexture("curtain", "curtain_bracket")
 
         val ROTATION_HORIZONTAL_FACING: PropertyDispatch<VariantMutator> =
             PropertyDispatch.modify(BlockStateProperties.HORIZONTAL_FACING)
