@@ -134,23 +134,8 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
         return state;
     }
 
-    private int getTableLength(Level level, BlockPos pos, Direction direction) {
-        return this.getTableLengthInDirection(level, pos, direction) + this.getTableLengthInDirection(level, pos, direction.getOpposite());
-    }
-
-    private int getTableLengthInDirection(Level level, BlockPos pos, Direction direction) {
-        int i = 1;
-        while (true) {
-            BlockState state = level.getBlockState(pos.relative(direction, i));
-
-            if (state.getBlock() instanceof TableBlock && state.getValue(PROPERTY_BY_DIRECTION.get(direction.getOpposite()))) {
-                i++;
-            } else {
-                break;
-            }
-        }
-
-        return i;
+    private static boolean isConnectedInDirection(BlockState state, Direction direction) {
+        return state.getBlock() instanceof TableBlock && state.getValue(PROPERTY_BY_DIRECTION.get(direction));
     }
 
     @Override
@@ -164,10 +149,10 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
             BlockState offsetState = level.getBlockState(offsetPos);
 
             if (offsetState.getBlock() instanceof TableBlock) {
-                int tableLengthCurrent = this.getTableLength(level, pos, direction.getClockWise());
-                int tableLengthNeighbor = this.getTableLength(level, offsetPos, direction.getClockWise());
+                TableBounds currentBounds = TableBounds.of(level, pos);
+                TableBounds neighborBounds = TableBounds.of(level, offsetPos);
 
-                if (tableLengthCurrent == tableLengthNeighbor) {
+                if (currentBounds.isAlignedWith(neighborBounds, direction)) {
                     level.setBlockAndUpdate(pos, state.setValue(PROPERTY_BY_DIRECTION.get(direction), true));
 
                     level.scheduleTick(pos, this, 1);
@@ -265,5 +250,52 @@ public class TableBlock extends Block implements SimpleWaterloggedBlock, Furnitu
     @Override
     public Type getType() {
         return Type.TABLE;
+    }
+
+    private record TableBounds(int y, int minX, int maxX, int minZ, int maxZ) {
+
+        static TableBounds of(Level level, BlockPos origin) {
+            int west = findExtent(level, origin, Direction.WEST);
+            int east = findExtent(level, origin, Direction.EAST);
+            int north = findExtent(level, origin, Direction.NORTH);
+            int south = findExtent(level, origin, Direction.SOUTH);
+
+            return new TableBounds(
+                    origin.getY(),
+                    origin.getX() - west,
+                    origin.getX() + east,
+                    origin.getZ() - north,
+                    origin.getZ() + south
+            );
+        }
+
+        private static int findExtent(Level level, BlockPos origin, Direction direction) {
+            BlockPos currentPos = origin;
+            BlockState currentState = level.getBlockState(currentPos);
+            int steps = 0;
+
+            while (isConnectedInDirection(currentState, direction)) {
+                BlockPos nextPos = currentPos.relative(direction);
+                BlockState nextState = level.getBlockState(nextPos);
+
+                if (!isConnectedInDirection(nextState, direction.getOpposite())) {
+                    break;
+                }
+
+                currentPos = nextPos;
+                currentState = nextState;
+                steps++;
+            }
+
+            return steps;
+        }
+
+        boolean isAlignedWith(TableBounds other, Direction direction) {
+            return switch (direction.getAxis()) {
+                case X -> this.minZ == other.minZ && this.maxZ == other.maxZ;
+                case Z -> this.minX == other.minX && this.maxX == other.maxX;
+                default -> false;
+            };
+        }
     }
 }
