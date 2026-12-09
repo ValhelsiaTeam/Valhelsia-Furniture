@@ -14,7 +14,7 @@
     },
     "east=false,north=false,rotated=true,south=false,west=false": {
       "model": "valhelsia_furniture:block/yellow_oak_table",
-      "y": 90
+      "y": 270
     },
     "east=false,north=false,rotated=true,south=false,west=true": {
       "model": "valhelsia_furniture:block/yellow_oak_table_n",

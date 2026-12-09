@@ -163,13 +163,16 @@ class ModBlockModels(val defaultGenerators: BlockModelGenerators) : BlockModelGe
 
     private fun createTable(block: TableBlock) {
         val folder: String = FurnitureBlock.Type.TABLE.serializedName + "/" + block.woodType.name()
-        val textureMapping: TextureMapping =
-            TextureMapping().put(ModTextureSlots.TABLE, Material(ModTextureMapping.getBlockTexture(block, folder))).put(
+        val textureMapping: TextureMapping = TextureMapping()
+            .put(ModTextureSlots.TABLE, Material(ModTextureMapping.getBlockTexture(block, folder)))
+            .put(
                 ModTextureSlots.CONNECTED_TABLE,
                 Material(ModTextureMapping.getBlockTexture(block, folder, "_connected"))
             )
 
-        createTableModels(block, textureMapping)
+        val models = ModModelTemplates.TABLE_TEMPLATES.mapValues { (suffix, template) ->
+            template.createWithSuffix(block, suffix, textureMapping, modelOutput)
+        }
 
         val dispatch = PropertyDispatch.initial(
             BlockStateProperties.NORTH,
@@ -178,64 +181,23 @@ class ModBlockModels(val defaultGenerators: BlockModelGenerators) : BlockModelGe
             BlockStateProperties.WEST,
             ModBlockStateProperties.ROTATED
         ).generate { north, east, south, west, rotated ->
-            val connected = north || east || south || west
-            val allConnected = north && east && south && west
+            val modelN = if (rotated) west else north
+            val modelE = if (rotated) north else east
+            val modelS = if (rotated) east else south
+            val modelW = if (rotated) south else west
 
-            var suffix = if (connected) "_" else ""
+            val suffix = buildString {
+                if (modelN) append('n')
+                if (modelE) append('e')
+                if (modelS) append('s')
+                if (modelW) append('w')
+            }.let { if (it.isEmpty()) "" else "_$it" }
 
-            if (north) {
-                suffix = if (rotated && !allConnected) (suffix + "e") else (suffix + "n")
-            }
-            if (east) {
-                suffix = if (rotated && !allConnected) (suffix + "s") else (suffix + "e")
-            }
-            if (south) {
-                suffix = if (rotated && !allConnected) (suffix + "w") else (suffix + "s")
-            }
-            if (west) {
-                suffix = if (rotated && !allConnected) (suffix + "n") else (suffix + "w")
-            }
-
-            suffix = when (suffix) {
-                "_esn" -> "_nes"
-                "_swn" -> "_nsw"
-                "_ewn" -> "_new"
-                "_sn" -> "_ns"
-                "_en" -> "_ne"
-                "_wn" -> "_nw"
-                else -> suffix
-            }
-
-            var variant = BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(block, suffix))
-
-            if (rotated) {
-                variant =
-                    if (connected) variant.with(BlockModelGenerators.Y_ROT_270)
-                    else variant.with(BlockModelGenerators.Y_ROT_90)
-            }
-            variant
+            val variant = BlockModelGenerators.plainVariant(models.getValue(suffix))
+            if (rotated) variant.with(BlockModelGenerators.Y_ROT_270) else variant
         }
 
         blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch))
-    }
-
-    private fun createTableModels(block: Block, mapping: TextureMapping) {
-        ModModelTemplates.TABLE.create(block, mapping, modelOutput)
-        ModModelTemplates.TABLE_N.createWithSuffix(block, "_n", mapping, modelOutput)
-        ModModelTemplates.TABLE_E.createWithSuffix(block, "_e", mapping, modelOutput)
-        ModModelTemplates.TABLE_S.createWithSuffix(block, "_s", mapping, modelOutput)
-        ModModelTemplates.TABLE_W.createWithSuffix(block, "_w", mapping, modelOutput)
-        ModModelTemplates.TABLE_NE.createWithSuffix(block, "_ne", mapping, modelOutput)
-        ModModelTemplates.TABLE_NES.createWithSuffix(block, "_nes", mapping, modelOutput)
-        ModModelTemplates.TABLE_NESW.createWithSuffix(block, "_nesw", mapping, modelOutput)
-        ModModelTemplates.TABLE_NEW.createWithSuffix(block, "_new", mapping, modelOutput)
-        ModModelTemplates.TABLE_NS.createWithSuffix(block, "_ns", mapping, modelOutput)
-        ModModelTemplates.TABLE_NSW.createWithSuffix(block, "_nsw", mapping, modelOutput)
-        ModModelTemplates.TABLE_NW.createWithSuffix(block, "_nw", mapping, modelOutput)
-        ModModelTemplates.TABLE_SW.createWithSuffix(block, "_sw", mapping, modelOutput)
-        ModModelTemplates.TABLE_ES.createWithSuffix(block, "_es", mapping, modelOutput)
-        ModModelTemplates.TABLE_ESW.createWithSuffix(block, "_esw", mapping, modelOutput)
-        ModModelTemplates.TABLE_EW.createWithSuffix(block, "_ew", mapping, modelOutput)
     }
 
     private fun createChair(block: ChairBlock) {

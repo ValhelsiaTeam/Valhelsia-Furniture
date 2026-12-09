@@ -5,7 +5,11 @@ import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.resources.Identifier;
 import net.valhelsia.valhelsia_furniture.ValhelsiaFurniture;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * @author Valhelsia Team - stal111
@@ -13,22 +17,13 @@ import java.util.Optional;
  */
 public class ModModelTemplates {
 
-    public static final ModelTemplate TABLE = create("template_table", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_N = create("template_table_n", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_E = create("template_table_e", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_S = create("template_table_s", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_W = create("template_table_w", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_NE = create("template_table_ne", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_NES = create("template_table_nes", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_NESW = create("template_table_nesw", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_NEW = create("template_table_new", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_NS = create("template_table_ns", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_NSW = create("template_table_nsw", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_NW = create("template_table_nw", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_SW = create("template_table_sw", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_ES = create("template_table_es", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_ESW = create("template_table_esw", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
-    public static final ModelTemplate TABLE_EW = create("template_table_ew", ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE);
+    public static final Map<String, ModelTemplate> TABLE_TEMPLATES = Stream.of(
+            "", "_n", "_e", "_s", "_w", "_ne", "_nes", "_nesw",
+            "_new", "_ns", "_nsw", "_nw", "_sw", "_es", "_esw", "_ew"
+    ).collect(Collectors.toUnmodifiableMap(
+            Function.identity(),
+            suffix -> create("template_table" + suffix, ModTextureSlots.TABLE, ModTextureSlots.CONNECTED_TABLE)
+    ));
     public static final ModelTemplate CHAIR = create("template_chair", ModTextureSlots.CHAIR);
     public static final ModelTemplate UPHOLSTERED_CHAIR = create("template_upholstered_chair", ModTextureSlots.WOOL, ModTextureSlots.WOOD);
     public static final ModelTemplate STOOL = create("template_stool", ModTextureSlots.STOOL);
