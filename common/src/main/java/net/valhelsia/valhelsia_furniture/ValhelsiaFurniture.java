@@ -1,24 +1,24 @@
 package net.valhelsia.valhelsia_furniture;
 
 import net.minecraft.resources.Identifier;
-import net.valhelsia.valhelsia_core.api.common.registry.RegistryManager;
 import net.valhelsia.valhelsia_core.core.ModDefinition;
-import net.valhelsia.valhelsia_furniture.client.ClientSetup;
+import net.valhelsia.valhelsia_furniture.client.ModClientRegistryCollector;
 import net.valhelsia.valhelsia_furniture.core.registry.ModRegistryCollector;
 
 public class ValhelsiaFurniture {
-	public static final String MOD_ID = "valhelsia_furniture";
 
-	public static final RegistryManager REGISTRY_MANAGER = new RegistryManager(new ModRegistryCollector(ValhelsiaFurniture.MOD_ID));
+    public static final String MOD_ID = "valhelsia_furniture";
 
-	public static void init() {
-		ModDefinition.of(ValhelsiaFurniture.MOD_ID)
-				.withRegistryManager(ValhelsiaFurniture.REGISTRY_MANAGER)
-				.clientSetup(() -> ClientSetup::new)
-				.create();
-	}
+    public static final ModDefinition MOD = ModDefinition.of(MOD_ID);
 
-	public static Identifier location(String path) {
-		return Identifier.fromNamespaceAndPath(ValhelsiaFurniture.MOD_ID, path);
-	}
+    public static void init() {
+        MOD.configure()
+                .addRegistryCollector(ModRegistryCollector::new)
+                .addClientRegistryCollector(() -> ModClientRegistryCollector::new)
+                .register();
+    }
+
+    public static Identifier location(String path) {
+        return Identifier.fromNamespaceAndPath(ValhelsiaFurniture.MOD_ID, path);
+    }
 }

@@ -18,7 +18,7 @@ import net.valhelsia.valhelsia_furniture.common.block.properties.ModBlockStatePr
  */
 public class ModBlocks {
 
-    public static final BlockRegistryHelper HELPER = ValhelsiaFurniture.REGISTRY_MANAGER.getBlockHelper();
+    public static final BlockRegistryHelper HELPER = ValhelsiaFurniture.MOD.getRegistryManager().getBlockHelper();
 
     public static final BlockRegistryEntry<TableBlock> OAK_TABLE = HELPER.register("oak_table", (properties) -> new TableBlock(WoodType.OAK, properties), () -> BlockBehaviour.Properties.ofLegacyCopy(Blocks.OAK_PLANKS)).withItem();
     public static final BlockRegistryEntry<TableBlock> SPRUCE_TABLE = HELPER.register("spruce_table", (properties) -> new TableBlock(WoodType.SPRUCE, properties), () -> BlockBehaviour.Properties.ofLegacyCopy(Blocks.OAK_PLANKS)).withItem();

@@ -27,7 +27,7 @@ class ProviderCollector : DataCollector() {
     }
 
     override fun collectRegistryProviders() {
-        val blocks = ValhelsiaFurniture.REGISTRY_MANAGER.blockHelper.registryEntries.map { { it.value() } }
+        val blocks = ValhelsiaFurniture.MOD.registryManager.blockHelper.registryEntries.map { { it.value() } }
 
         addRecipeProvider(::ModRecipeProvider)
 
