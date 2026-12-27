@@ -133,27 +133,7 @@ class ModBlockTagsProvider(context: DataProviderContext.Server) : DataForgeBlock
             ModTags.Blocks.UPHOLSTERED_WARPED_STOOLS
         )
 
-        tag(ModTags.Blocks.OAK_DESKS).add(ModBlocks.OAK_DESK.key(), ModBlocks.OAK_DESK_DRAWER.key())
-        tag(ModTags.Blocks.SPRUCE_DESKS).add(ModBlocks.SPRUCE_DESK.key(), ModBlocks.SPRUCE_DESK_DRAWER.key())
-        tag(ModTags.Blocks.BIRCH_DESKS).add(ModBlocks.BIRCH_DESK.key(), ModBlocks.BIRCH_DESK_DRAWER.key())
-        tag(ModTags.Blocks.JUNGLE_DESKS).add(ModBlocks.JUNGLE_DESK.key(), ModBlocks.JUNGLE_DESK_DRAWER.key())
-        tag(ModTags.Blocks.ACACIA_DESKS).add(ModBlocks.ACACIA_DESK.key(), ModBlocks.ACACIA_DESK_DRAWER.key())
-        tag(ModTags.Blocks.CHERRY_DESKS).add(ModBlocks.CHERRY_DESK.key(), ModBlocks.CHERRY_DESK_DRAWER.key())
-        tag(ModTags.Blocks.DARK_OAK_DESKS).add(ModBlocks.DARK_OAK_DESK.key(), ModBlocks.DARK_OAK_DESK_DRAWER.key())
-        tag(ModTags.Blocks.MANGROVE_DESKS).add(ModBlocks.MANGROVE_DESK.key(), ModBlocks.MANGROVE_DESK_DRAWER.key())
-        tag(ModTags.Blocks.CRIMSON_DESKS).add(ModBlocks.CRIMSON_DESK.key(), ModBlocks.CRIMSON_DESK_DRAWER.key())
-        tag(ModTags.Blocks.WARPED_DESKS).add(ModBlocks.WARPED_DESK.key(), ModBlocks.WARPED_DESK_DRAWER.key())
-        tag(ModTags.Blocks.DESKS).addTags(
-            ModTags.Blocks.OAK_DESKS,
-            ModTags.Blocks.SPRUCE_DESKS,
-            ModTags.Blocks.BIRCH_DESKS, ModTags.Blocks.JUNGLE_DESKS, ModTags.Blocks.ACACIA_DESKS,
-            ModTags.Blocks.CHERRY_DESKS,
-            ModTags.Blocks.DARK_OAK_DESKS,
-            ModTags.Blocks.MANGROVE_DESKS,
-            ModTags.Blocks.CRIMSON_DESKS,
-            ModTags.Blocks.WARPED_DESKS
-        )
-        tag(ModTags.Blocks.FABRIC_DESK_LAMPS).add(*ModBlocks.FABRIC_DESK_LAMPS.key())
+
         tag(ModTags.Blocks.CURTAINS).add(*ModBlocks.CLOSED_CURTAINS.key()).add(*ModBlocks.OPEN_CURTAINS.key())
 
         tag(BlockTags.MINEABLE_WITH_AXE).addTags(
@@ -162,8 +142,8 @@ class ModBlockTagsProvider(context: DataProviderContext.Server) : DataForgeBlock
             ModTags.Blocks.UPHOLSTERED_CHAIRS,
             ModTags.Blocks.STOOLS,
             ModTags.Blocks.UPHOLSTERED_STOOLS,
-            ModTags.Blocks.DESKS,
-            ModTags.Blocks.FABRIC_DESK_LAMPS
+            ModTags.BlockItems.DESKS.block,
+            ModTags.BlockItems.FABRIC_DESK_LAMPS.block
         )
     }
 

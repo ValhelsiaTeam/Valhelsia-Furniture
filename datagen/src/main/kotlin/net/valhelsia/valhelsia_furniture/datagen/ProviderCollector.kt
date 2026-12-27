@@ -10,6 +10,7 @@ import net.valhelsia.valhelsia_furniture.datagen.lang.ModLanguageProvider
 import net.valhelsia.valhelsia_furniture.datagen.loot.ModBlockLoot
 import net.valhelsia.valhelsia_furniture.datagen.model.ModBlockModels
 import net.valhelsia.valhelsia_furniture.datagen.recipe.ModRecipeProvider
+import net.valhelsia.valhelsia_furniture.datagen.tags.ModBlockItemTagsProvider
 import net.valhelsia.valhelsia_furniture.datagen.tags.ModBlockTagsProvider
 import net.valhelsia.valhelsia_furniture.datagen.tags.ModItemTagsProvider
 
@@ -22,6 +23,7 @@ class ProviderCollector : DataCollector() {
     }
 
     override fun collectServerProviders(context: DataProviderContext.Server) {
+        addBlockItemTagsProvider(::ModBlockItemTagsProvider)
         addServerProvider(ModBlockTagsProvider(context))
         addServerProvider(ModItemTagsProvider(context))
     }

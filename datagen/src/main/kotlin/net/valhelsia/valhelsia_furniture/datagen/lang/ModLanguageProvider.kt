@@ -4,14 +4,13 @@ import net.minecraft.data.PackOutput
 import net.minecraft.util.Util
 import net.minecraft.world.item.DyeColor
 import net.neoforged.neoforge.common.data.LanguageProvider
-import net.valhelsia.valhelsia_furniture.ValhelsiaFurniture
 import net.valhelsia.valhelsia_furniture.core.registry.ModBlocks
 import java.util.*
 
 class ModLanguageProvider(
     output: PackOutput,
     locale: String
-) : LanguageProvider(output, ValhelsiaFurniture.MOD_ID, locale) {
+) : LanguageProvider(output, locale) {
     override fun addTranslations() {
         this.add("itemGroup.valhelsia_furniture", "Valhelsia Furniture")
 

@@ -2,8 +2,8 @@ package net.valhelsia.valhelsia_furniture.core.registry;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.BlockItemTagId;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.valhelsia.valhelsia_furniture.ValhelsiaFurniture;
 
@@ -64,18 +64,6 @@ public class ModTags {
         public static final TagKey<Block> UPHOLSTERED_WARPED_STOOLS = modTag("upholstered_warped_stools");
         public static final TagKey<Block> UPHOLSTERED_STOOLS = modTag("upholstered_stools");
 
-        public static final TagKey<Block> OAK_DESKS = modTag("oak_desks");
-        public static final TagKey<Block> SPRUCE_DESKS = modTag("spruce_desks");
-        public static final TagKey<Block> BIRCH_DESKS = modTag("birch_desks");
-        public static final TagKey<Block> JUNGLE_DESKS = modTag("jungle_desks");
-        public static final TagKey<Block> ACACIA_DESKS = modTag("acacia_desks");
-        public static final TagKey<Block> CHERRY_DESKS = modTag("cherry_desks");
-        public static final TagKey<Block> DARK_OAK_DESKS = modTag("dark_oak_desks");
-        public static final TagKey<Block> MANGROVE_DESKS = modTag("mangrove_desks");
-        public static final TagKey<Block> CRIMSON_DESKS = modTag("crimson_desks");
-        public static final TagKey<Block> WARPED_DESKS = modTag("warped_desks");
-        public static final TagKey<Block> DESKS = modTag("desks");
-        public static final TagKey<Block> FABRIC_DESK_LAMPS = modTag("fabric_desk_lamps");
         public static final TagKey<Block> CURTAINS = modTag("curtains");
 
         private static TagKey<Block> modTag(String name) {
@@ -83,23 +71,24 @@ public class ModTags {
         }
     }
 
-    public static class Items {
+    public static class BlockItems {
 
-        public static final TagKey<Item> OAK_DESKS = modTag("oak_desks");
-        public static final TagKey<Item> SPRUCE_DESKS = modTag("spruce_desks");
-        public static final TagKey<Item> BIRCH_DESKS = modTag("birch_desks");
-        public static final TagKey<Item> JUNGLE_DESKS = modTag("jungle_desks");
-        public static final TagKey<Item> ACACIA_DESKS = modTag("acacia_desks");
-        public static final TagKey<Item> CHERRY_DESKS = modTag("cherry_desks");
-        public static final TagKey<Item> DARK_OAK_DESKS = modTag("dark_oak_desks");
-        public static final TagKey<Item> MANGROVE_DESKS = modTag("mangrove_desks");
-        public static final TagKey<Item> CRIMSON_DESKS = modTag("crimson_desks");
-        public static final TagKey<Item> WARPED_DESKS = modTag("warped_desks");
-        public static final TagKey<Item> DESKS = modTag("desks");
-        public static final TagKey<Item> FABRIC_DESK_LAMPS = modTag("fabric_desk_lamps");
+        public static final BlockItemTagId OAK_DESKS = modTag("oak_desks");
+        public static final BlockItemTagId SPRUCE_DESKS = modTag("spruce_desks");
+        public static final BlockItemTagId BIRCH_DESKS = modTag("birch_desks");
+        public static final BlockItemTagId JUNGLE_DESKS = modTag("jungle_desks");
+        public static final BlockItemTagId ACACIA_DESKS = modTag("acacia_desks");
+        public static final BlockItemTagId CHERRY_DESKS = modTag("cherry_desks");
+        public static final BlockItemTagId DARK_OAK_DESKS = modTag("dark_oak_desks");
+        public static final BlockItemTagId MANGROVE_DESKS = modTag("mangrove_desks");
+        public static final BlockItemTagId CRIMSON_DESKS = modTag("crimson_desks");
+        public static final BlockItemTagId WARPED_DESKS = modTag("warped_desks");
+        public static final BlockItemTagId DESKS = modTag("desks");
+        public static final BlockItemTagId FABRIC_DESK_LAMPS = modTag("fabric_desk_lamps");
 
-        private static TagKey<Item> modTag(String name) {
-            return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ValhelsiaFurniture.MOD_ID, name));
+        private static BlockItemTagId modTag(String name) {
+            Identifier id = ValhelsiaFurniture.location(name);
+            return BlockItemTagId.create(id, id);
         }
     }
 }
