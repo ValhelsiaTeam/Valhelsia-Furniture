@@ -21,8 +21,8 @@
     "valhelsia_furniture.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.14.21",
-    "minecraft": ">=1.20",
-    "valhelsia_core": ">=1.1.1"
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": ">=${minecraft_version}",
+    "valhelsia_core": ">=${valhelsia_core_version}"
   }
 }

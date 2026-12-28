@@ -17,7 +17,7 @@ modId = "neoforge" #mandatory
 # Does this dependency have to exist - if not, ordering below must be specified
 type="required" #mandatory
 # The version range of the dependency
-versionRange = "[21.0.52-beta,)" #mandatory
+versionRange = "${neo_version_range}" #mandatory
 # An ordering relationship for the dependency - BEFORE or AFTER required if the relationship is not mandatory
 ordering = "NONE"
 # Side this dependency is applied on - BOTH, CLIENT or SERVER
@@ -27,7 +27,7 @@ side = "BOTH"
 modId = "minecraft"
 type="required"
 # This version range declares a minimum of the current minecraft version up to but not including the next major version
-versionRange = "[1.21,)"
+versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
@@ -35,8 +35,8 @@ side = "BOTH"
 modId = "valhelsia_core"
 type="required"
 # This version range declares a minimum of the current minecraft version up to but not including the next major version
-versionRange = "[1.1.2,)"
-ordering = "NONE"
+versionRange = "${valhelsia_core_version_range}"
+ordering = "AFTER"
 side = "BOTH"
 
 #[[mixins]]
